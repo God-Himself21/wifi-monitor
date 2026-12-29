@@ -4,7 +4,9 @@
   python3 wifi_monitor.py scan 192.168.1.0/24
   python3 wifi_monitor.py name AA:BB:CC:DD:EE:FF "Lounge TV"
 """
+import html
 import json
+import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -56,6 +58,19 @@ def save(known):
     DB.write_text(json.dumps(known, indent=2))
 
 
+def alert(mac, label, ips):
+    """Pop up a desktop notification for a new device."""
+    if not shutil.which("notify-send"):
+        print("     (no pop-up: install it with sudo apt install libnotify-bin)")
+        return
+    # Devices choose their own names, so escape them before displaying.
+    body = html.escape(f"{label}\n{', '.join(ips)}\n{mac}")
+    result = subprocess.run(["notify-send", "--urgency=critical", "--",
+                             "New device on your wifi", body])
+    if result.returncode != 0:
+        print("     (the desktop alert could not be shown)")
+
+
 def scan(network):
     found = parse(run_nmap(network))
     if not found:
@@ -76,6 +91,8 @@ def scan(network):
             notes.append(f"{len(d['ips'])} IPs share this MAC")
         print(f"{'NEW' if is_new else 'ok ':3}  {mac}  {', '.join(d['ips']):16}  {label}"
               + (f"  [{'; '.join(notes)}]" if notes else ""))
+        if is_new:
+            alert(mac, label, d["ips"])
     if first_run:
         save(known)
         print(f"\nFirst run: saved {len(found)} devices as known.")

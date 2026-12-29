@@ -8,6 +8,7 @@ A small Python script that finds the devices on your home network, remembers the
 
 - Linux with `sudo`
 - Python 3.7 or newer (no extra packages)
+- `notify-send` for desktop alerts (`sudo apt install libnotify-bin`)
 - [nmap](https://nmap.org)
 
 ## Usage
@@ -24,7 +25,7 @@ Scan it, using your own range:
 python3 wifi_monitor.py scan 192.168.1.0/24
 ```
 
-The first scan saves every device it finds as known. Later scans mark unfamiliar devices as `NEW`.
+The first scan saves every device it finds as known. Later scans mark unfamiliar devices as `NEW` and show a desktop alert.
 
 Name a device, which also marks a new one as known:
 
@@ -52,5 +53,5 @@ python3 wifi_monitor.py name AA:BB:CC:DD:EE:FF "Lounge TV"
 
 ## Roadmap
 
-- [ ] Desktop notifications
+- [x] Desktop notifications
 - [ ] Automatic scans every few minutes
