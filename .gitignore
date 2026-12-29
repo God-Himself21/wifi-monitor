@@ -1,0 +1,8 @@
+# Your real device list: never commit this
+known_devices.json
+
+# Saved scan output
+*.xml
+*.nmap
+
+__pycache__/
