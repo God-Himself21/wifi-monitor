@@ -41,6 +41,17 @@ Name a device, which also marks a new one as known:
 python3 wifi_monitor.py name AA:BB:CC:DD:EE:FF "Lounge TV"
 ```
 
+## Detailed scan
+
+`wifi_details.py` shows open ports, services, versions and operating system guesses. It probes each device, so only point it at devices you own or have permission to scan.
+
+```bash
+python3 wifi_details.py 192.168.1.1
+python3 wifi_details.py 192.168.1.0/24 --exclude 192.168.1.3,192.168.1.14
+```
+
+Add `--ports 1000` to check more ports, or `--scripts` to run nmap's default scripts.
+
 ## How it works
 
 1. `nmap -sn` finds which devices are online, without scanning their ports.
