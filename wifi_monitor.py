@@ -17,6 +17,7 @@ from pathlib import Path
 DB = Path(__file__).resolve().parent / "known_devices.json"
 LOG = DB.with_name("wifi_log.txt")
 INTERVAL = 5 * 60  # seconds between scans in watch mode
+MAX_MISSES = 3  # scans in a row a device must miss before it counts as gone
 
 
 def is_randomised(mac):
@@ -128,8 +129,9 @@ def find_changes(previous, current):
     >>> left
     {'Phone'}
     """
-    # TODO: your turn! Look up "Python set difference", then replace this line.
-    raise NotImplementedError("Write find_changes() in wifi_monitor.py first.")
+    joined = current - previous
+    left = previous - current
+    return joined, left
 
 
 def log(message):
@@ -142,14 +144,11 @@ def log(message):
 
 def watch(network):
     """Scan every INTERVAL seconds and log who joined or left. Ctrl+C stops it."""
-    try:
-        find_changes(set(), set())  # check it's written before we start scanning
-    except NotImplementedError as error:
-        sys.exit(str(error))
     if not load():
         sys.exit("Run a scan first, so I know which devices are yours.")
 
-    previous = None  # None means "no successful scan yet"
+    online = None  # {mac: details} of who we think is here; None = no scan yet
+    missed = {}    # {mac: how many scans in a row it has missed}
     while True:
         try:
             current = parse(run_nmap(network))
@@ -158,25 +157,30 @@ def watch(network):
             current = {}
 
         # An empty scan usually means our own wifi dropped, not that everyone
-        # left, so skip it and keep the last good scan to compare with.
+        # left, so skip it. It doesn't count as a miss for anyone.
         if not current:
             print("Nothing found, skipping this scan.")
         else:
             known = load()  # reload, in case you named a device meanwhile
-            if previous is None:
+            if online is None:
                 unknown = len(set(current) - set(known))
                 log(f"STARTED  {len(current)} devices online, {unknown} unknown")
+                online = current
             else:
-                joined, left = find_changes(set(previous), set(current))
+                joined, missing = find_changes(set(online), set(current))
                 for mac in sorted(joined):
                     label = label_for(mac, current[mac], known)
                     log(f"JOINED   {label} ({mac})")
                     if mac not in known:
                         alert(mac, label, current[mac]["ips"])
-                for mac in sorted(left):
-                    # It's gone from current, so look up its details in previous.
-                    log(f"LEFT     {label_for(mac, previous[mac], known)} ({mac})")
-            previous = current
+                for mac in current:
+                    online[mac] = current[mac]
+                    missed.pop(mac, None)  # it answered, so start counting again
+                for mac in sorted(missing):
+                    missed[mac] = missed.get(mac, 0) + 1
+                    if missed[mac] >= MAX_MISSES:
+                        log(f"LEFT     {label_for(mac, online[mac], known)} ({mac})")
+                        del online[mac], missed[mac]
         time.sleep(INTERVAL)
 
 
