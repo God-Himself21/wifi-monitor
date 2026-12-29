@@ -27,6 +27,14 @@ python3 wifi_monitor.py scan 192.168.1.0/24
 
 The first scan saves every device it finds as known. Later scans mark unfamiliar devices as `NEW` and show a desktop alert.
 
+Keep scanning every 5 minutes, and log when devices join or leave:
+
+```bash
+python3 wifi_monitor.py watch 192.168.1.0/24
+```
+
+Run a normal scan at least once first. `watch` prints each change and adds it to `wifi_log.txt`. It runs until you press Ctrl+C, and only while the terminal is open and the computer is awake. An unknown device shows a desktop alert each time it joins.
+
 Name a device, which also marks a new one as known:
 
 ```bash
@@ -42,16 +50,17 @@ python3 wifi_monitor.py name AA:BB:CC:DD:EE:FF "Lounge TV"
 ## Limitations
 
 - Phones can change their randomised MAC address and show up as new.
-- Sleeping devices may not answer a scan.
+- Sleeping devices may not answer a scan, so `watch` can log them as leaving and rejoining.
 - Wifi extenders can make several devices appear to share one MAC.
 - The first scan trusts everything it finds, so check that list yourself.
 - A MAC address can be faked, so a known MAC doesn't prove a device is genuine.
 
 ## Privacy
 
-`known_devices.json` holds real MAC addresses and device names. It is listed in `.gitignore` so it stays off GitHub.
+`known_devices.json` holds real MAC addresses and device names, and `wifi_log.txt` records when those devices were online. Both are listed in `.gitignore` so they stay off GitHub.
 
 ## Roadmap
 
 - [x] Desktop notifications
-- [ ] Automatic scans every few minutes
+- [ ] Finish `find_changes()`, which `watch` needs
+- [x] Automatic scans every few minutes

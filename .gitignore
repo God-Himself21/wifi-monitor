@@ -1,6 +1,9 @@
 # Your real device list: never commit this
 known_devices.json
 
+# Join/leave history from watch mode: also private
+wifi_log.txt
+
 # Saved scan output
 *.xml
 *.nmap
